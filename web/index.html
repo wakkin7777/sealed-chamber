@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sealed Chamber · a confidential bluffing duel on Zama FHEVM</title>
+  <meta name="description" content="Bid in secret for the right to pull the trigger. A confidential bluffing duel on Zama FHEVM (Sepolia)." />
+  <meta property="og:title" content="Sealed Chamber" />
+  <meta property="og:description" content="Bid in secret for the right to pull the trigger. Six shells, sealed by FHE." />
+  <meta property="og:image" content="assets/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/favicon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <img class="hero" src="assets/keyvisual.jpg" alt="A revolver cylinder sealed with yellow wax padlocks on a black table, one seal broken over a red live round" onerror="this.remove()" />
+    <img class="art logo" src="assets/logo.png" alt="" onerror="this.remove()" />
+    <h1>Sealed Chamber</h1>
+    <p class="tag">Bid in secret for the right to pull the trigger. Six shells, sealed by FHE.</p>
+  </header>
+
+  <section id="setup" class="panel">
+    <h2>1 · Sit at the table (Sepolia)</h2>
+    <p class="small">Table contract: <a id="contract-link" target="_blank" rel="noopener"><code id="contract-address"></code></a></p>
+    <div class="row">
+      <button id="btn-session" data-action>Play with session wallet (no popups)</button>
+      <button id="btn-direct" data-action class="quiet">Play with MetaMask directly</button>
+    </div>
+    <details>
+      <summary>Session wallet</summary>
+      <p class="small">A throwaway Sepolia key stored only in this browser. Fund it once from MetaMask (about 0.03 Sepolia ETH covers a match) and every move is signed without popups. You can send the rest back any time.</p>
+      <p class="small">Address <code id="session-address"></code> · Balance <span id="session-balance">0</span> ETH · MetaMask <code id="mm-address">not connected</code></p>
+      <div class="row">
+        <button id="btn-fund" data-action class="quiet">Fund from MetaMask</button>
+        <button id="btn-withdraw" data-action class="quiet">Send leftover back</button>
+      </div>
+    </details>
+  </section>
+
+  <main id="table" hidden>
+    <section class="dealer panel">
+      <img class="art dealer-art" src="assets/dealer.png" alt="" onerror="this.remove()" />
+      <div>
+        <h2>The House</h2>
+        <div class="stat">Hearts <span id="house-hp" class="pips"></span></div>
+        <div class="stat">Chips <span class="sealed-value">?? (encrypted)</span></div>
+        <p id="dealer-line" class="line">…</p>
+      </div>
+    </section>
+
+    <section class="board panel">
+      <img class="art board-art" src="assets/table.jpg" alt="" onerror="this.remove()" />
+      <div id="chamber" class="chamber"></div>
+      <p id="chamber-info" class="small"></p>
+      <p class="small">Turn <span id="turn">0</span> · Phase <span id="phase-name"></span> <span id="busy-label" class="busy-label"></span></p>
+    </section>
+
+    <section class="player panel">
+      <h2>You</h2>
+      <div class="stat">Hearts <span id="player-hp" class="pips"></span></div>
+      <div class="stat">Chips <strong id="player-chips">—</strong> <span class="small">(decrypted only for you)</span></div>
+    </section>
+
+    <section class="actions panel">
+      <div data-phase="0 6">
+        <p id="result" class="result"></p>
+        <button id="btn-start" data-action class="primary">Start a match</button>
+      </div>
+
+      <div data-phase="1">
+        <p>Seal a bid for the next shell. Highest bid looks at it and decides who it is fired at. Ties go to the House.</p>
+        <div class="row">
+          <input id="bid-amount" type="number" min="0" value="2" />
+          <button id="btn-bid" data-action class="primary">Seal bid</button>
+        </div>
+      </div>
+
+      <div data-phase="2 5">
+        <p>A result is sealed on-chain. Ask the Zama network to reveal it.</p>
+        <button id="btn-resolve" data-action class="primary">Reveal</button>
+      </div>
+
+      <div data-phase="3">
+        <p>You won the bid. Peek privately, then choose a target.</p>
+        <div class="row">
+          <button id="btn-peek" data-action>Peek at the shell</button>
+          <button id="btn-shoot-house" data-action class="primary">Fire at the House</button>
+          <button id="btn-shoot-self" data-action>Fire at yourself</button>
+        </div>
+      </div>
+
+      <div data-phase="4">
+        <p>The House won the bid and is aiming at you.</p>
+        <div class="row">
+          <button id="btn-dodge" data-action>Dodge (<span id="dodge-cost">3</span> chips)</button>
+          <button id="btn-take" data-action class="primary">Take it</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Fairness audit</h2>
+      <p class="small">Every spent chamber can be decrypted by anyone and checked against the shots that were fired.</p>
+      <button id="btn-audit" data-action class="quiet">Reveal spent chambers</button>
+      <ul id="audit" class="audit"></ul>
+    </section>
+
+    <section class="panel ledger">
+      <h2>What is public, what is sealed</h2>
+      <div class="cols">
+        <div><h3>Public</h3><ul id="ledger-public"></ul></div>
+        <div><h3>Encrypted</h3><ul id="ledger-encrypted"></ul></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>How to play</h2>
+      <ol class="small">
+        <li>Each chamber holds 6 shells. You see how many are live, never the order.</li>
+        <li>Each turn both sides seal a chip bid. The winner may peek at the next shell and picks the target.</li>
+        <li>Live shell: the target loses a heart. Blank fired at yourself: +2 chips. Blank fired at the other side: they get +1 chip.</li>
+        <li>When aimed at, you may pay 3 chips to dodge. The shell is ejected unseen.</li>
+        <li>Empty chamber: reload, both sides get +3 chips. First to lose 3 hearts loses.</li>
+      </ol>
+    </section>
+  </main>
+
+  <section class="panel">
+    <h2>Log</h2>
+    <ul id="log" class="log"></ul>
+  </section>
+
+  <footer class="small">Built on Zama FHEVM (Sepolia). Bids, chips and shell order are encrypted end to end.</footer>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

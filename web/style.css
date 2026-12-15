@@ -1,0 +1,147 @@
+/* Sealed Chamber skin, taken from the key visual: black felt table, cream ink lines and a double-rule frame,
+   lemon yellow wax seals as the only accent, red only for live rounds.
+   Image slots in assets/: keyvisual.jpg (hero), seal.png (logo and sealed shells), live.jpg (live round, cropped from the key visual),
+   dealer.png and table.jpg. Drawn stand-ins hide themselves when an image loads. */
+:root {
+  --table: #0d0d0b;
+  --table-2: #171714;
+  --cream: #efe6cf;
+  --cream-dim: #b9b19c;
+  --muted: #8d8676;
+  --accent: #f5e000;       /* wax-seal yellow, the only accent */
+  --accent-deep: #c4ad00;
+  --live: #d42a1e;         /* red, live rounds only */
+  --frame: 3px double var(--cream);
+  --radius: 14px;
+  --font: "Helvetica Neue", Arial, "Hiragino Sans", sans-serif;
+  --display: Impact, "Haettenschweiler", "Arial Black", sans-serif;
+  --tone: radial-gradient(rgba(239,230,207,.14) 1px, transparent 1.4px) 0 0 / 6px 6px;
+  --padlock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3' fill='none' stroke='%23111' stroke-width='2.6'/%3E%3Crect x='4' y='10' width='16' height='12' rx='2' fill='%23111'/%3E%3Ccircle cx='12' cy='15' r='2' fill='%23f5e000'/%3E%3Cpath d='M12 16v3' stroke='%23f5e000' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; }
+html { background: var(--table); }
+body { margin: 0 auto; max-width: 1000px; padding: 0 16px 40px; color: var(--cream); font-family: var(--font);
+  background: var(--tone), var(--table); }
+h1 { font-family: var(--display); font-size: clamp(2.4rem, 7vw, 4.2rem); letter-spacing: 4px; margin: 0; line-height: 1;
+  text-transform: uppercase; color: var(--accent); text-shadow: 3px 3px 0 #000, 0 0 18px rgba(245,224,0,.25); }
+h2 { font-family: var(--display); letter-spacing: 2px; text-transform: uppercase; margin: 0 0 10px; font-size: 1.25rem; color: var(--cream); }
+h3 { margin: 4px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; }
+a { color: var(--accent); }
+code { word-break: break-all; font-size: 0.85em; color: var(--cream); }
+.small { font-size: 0.85rem; color: var(--muted); }
+
+/* ---------- header / hero ---------- */
+.top { text-align: center; margin: 0 -16px 22px; position: relative; }
+.hero { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-bottom: var(--frame);
+  mask-image: linear-gradient(#000 70%, transparent); -webkit-mask-image: linear-gradient(#000 70%, transparent); }
+.top:has(.hero):not(:has(.logo)) h1 { margin-top: -4.2rem; position: relative; }
+.top:has(.hero) .logo { position: relative; height: 120px; margin: -96px auto 4px; filter: drop-shadow(3px 4px 0 #000); }
+.top::before { /* wax seal stand-in, shown only when no hero, logo or seal image loads */
+  content: ""; display: block; width: 84px; height: 84px; margin: 20px auto 10px; border-radius: 50%;
+  background: var(--padlock) center / 44% no-repeat, radial-gradient(circle at 35% 30%, #fff38a, var(--accent) 45%, var(--accent-deep));
+  border: 3px solid #000;
+}
+.top:has(.logo)::before, .top:has(.hero)::before { display: none; }
+.logo { max-height: 120px; margin: 0 auto 10px; }
+.tag { margin: 12px auto 0; display: inline-block; color: var(--cream); padding: 6px 14px; border: var(--frame); border-radius: 30px; font-weight: 700; }
+
+/* ---------- panels: the double cream rule of the key visual's table edge ---------- */
+.panel { background: var(--table-2); border: var(--frame); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 18px;
+  box-shadow: inset 0 0 0 4px var(--table-2), inset 0 0 0 5px rgba(239,230,207,.25); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.art { max-width: 100%; display: block; }
+details summary { cursor: pointer; font-weight: 700; margin-top: 8px; }
+
+#table { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+#table > .panel { margin: 0; }
+.dealer, .board, .actions, .ledger { grid-column: 1 / -1; }
+@media (max-width: 640px) { #table { grid-template-columns: 1fr; } }
+
+/* ---------- the House ---------- */
+.dealer { display: flex; gap: 18px; align-items: center; }
+.dealer h2 { color: var(--accent); }
+.dealer::before { /* padlock-head stand-in with a glowing keyhole */
+  content: ""; flex: 0 0 110px; height: 130px; border: 3px solid var(--cream); border-radius: 14px 14px 10px 10px; margin-top: 26px;
+  background:
+    radial-gradient(circle at 50% 42%, var(--accent) 0 11px, transparent 12px),
+    linear-gradient(var(--accent), var(--accent)) 50% 66% / 10px 30px no-repeat,
+    radial-gradient(circle at 50% 50%, rgba(245,224,0,.35), transparent 60%), #000;
+  box-shadow: 0 -28px 0 -14px var(--table-2), 0 -28px 0 -11px var(--cream);
+}
+.dealer:has(.dealer-art)::before { display: none; }
+.dealer-art { width: 200px; margin: -8px 0 -16px -6px; filter: drop-shadow(4px 4px 0 #000); }
+.line { font-family: var(--display); letter-spacing: .5px; font-size: 1.15rem; min-height: 1.4em; margin: 10px 0 0;
+  background: var(--cream); color: #111; padding: 8px 14px; border-radius: 18px; position: relative; display: inline-block; }
+.line::before { content: ""; position: absolute; left: -10px; top: 12px; border: 8px solid transparent; border-right-color: var(--cream); }
+
+/* ---------- board: the cylinder ---------- */
+.board { position: relative; overflow: hidden; text-align: center; background: var(--tone), #000; }
+.board-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; z-index: 0; }
+.board:has(.board-art) { aspect-ratio: 16 / 9; min-height: 300px; display: flex; flex-direction: column; justify-content: center;
+  padding: 5% 8%; border: 0; box-shadow: none; background: #000; }
+.board > :not(.board-art) { position: relative; z-index: 1; }
+.chamber { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin: 14px auto 16px; max-width: 760px; }
+.shell {
+  aspect-ratio: 1; border-radius: 50%; position: relative; display: grid; place-items: center;
+  font-family: var(--display); font-size: 1.1rem; color: #111;
+  background: radial-gradient(circle at 40% 35%, #4a4537, #1f1d18 70%);
+  border: 3px solid var(--accent-deep); box-shadow: inset 0 0 0 4px #000, 0 0 0 2px #000; transition: transform .15s;
+}
+.shell.sealed { background: url("assets/seal.png") center / 94% no-repeat, #000; }
+.shell.current { transform: scale(1.12); box-shadow: 0 0 0 3px var(--cream), 0 0 22px rgba(245,224,0,.65); }
+.shell.peek-live, .shell.live { background: url("assets/live.jpg") center / cover, var(--live); }
+.shell.peek-live::after { content: "LIVE"; color: #fff; background: #000; padding: 1px 6px; font-size: .75rem; position: absolute; bottom: -12px; }
+.shell.peek-blank { background: var(--tone), #3a372d; filter: saturate(.2); }
+.shell.peek-blank::after { content: "BLANK"; color: #111; background: var(--cream); padding: 1px 6px; font-size: .75rem; position: absolute; bottom: -12px; }
+.shell.live { opacity: .7; }
+.shell.blank { background: radial-gradient(circle, #000 0 22%, #2c2a23 24% 60%, #121110 62%); }
+.shell.blank::after { content: "○"; color: var(--cream-dim); }
+.shell.ejected { border-style: dashed; border-color: var(--muted); background: transparent; }
+.shell.ejected::after { content: "?"; color: var(--muted); }
+.shell.spent { background: #1a1914; opacity: .5; }
+#chamber-info, .board .small { color: var(--cream-dim); }
+
+/* ---------- player & stats ---------- */
+.pips { display: inline-flex; gap: 6px; vertical-align: middle; margin-left: 6px; }
+.pip { font-size: 1.3rem; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px var(--cream); }
+.pip::before { content: "\2665"; }
+.pip.on { color: var(--live); -webkit-text-stroke-color: #000; }
+.stat { margin: 8px 0; font-weight: 700; }
+#player-chips { font-family: var(--display); font-size: 1.6rem; color: #111; padding: 0 10px; border-radius: 20px;
+  background: repeating-conic-gradient(var(--accent) 0 30deg, #111 30deg 60deg); text-shadow: 0 0 3px var(--accent), 0 0 6px var(--accent); }
+.sealed-value { font-family: var(--display); letter-spacing: 2px; color: var(--accent); }
+
+/* ---------- actions ---------- */
+.actions { border-color: var(--accent); }
+.actions p { font-weight: 700; margin-top: 0; }
+button { font: 700 1rem var(--font); padding: 12px 18px; border: 2px solid var(--cream); border-radius: 30px; background: transparent;
+  color: var(--cream); cursor: pointer; text-transform: uppercase; letter-spacing: .5px; }
+button:hover { background: rgba(239,230,207,.1); }
+button:active { transform: translateY(2px); }
+button.primary { background: var(--accent); color: #111; border-color: #000; box-shadow: 0 0 0 2px var(--accent), 3px 4px 0 2px #000; }
+button.primary:hover { background: #fff04a; }
+button.quiet { border-color: var(--muted); color: var(--cream-dim); }
+button:disabled { opacity: .4; cursor: wait; transform: none; }
+input[type="number"] { width: 100px; padding: 10px; font: 1.4rem var(--display); border: var(--frame); border-radius: 12px; background: #000;
+  color: var(--accent); text-align: center; }
+.result { font-family: var(--display); font-size: 1.8rem; text-transform: uppercase; margin: 0 0 10px; color: var(--accent); }
+
+/* ---------- audit, ledger, log ---------- */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cols > div { border: 1px solid var(--cream-dim); border-radius: 10px; padding: 8px 12px; }
+.cols > div:last-child { background: #000; border-color: var(--accent); }
+.cols > div:last-child h3 { color: var(--accent); }
+.ledger ul, .audit, .log { margin: 0; padding-left: 18px; }
+.audit li { font-family: var(--display); letter-spacing: 2px; margin: 4px 0; }
+.log { max-height: 220px; overflow: auto; font-family: ui-monospace, monospace; font-size: 0.8rem; color: var(--cream-dim); }
+.busy-label { background: var(--accent); color: #111; padding: 0 6px; }
+.busy-label:empty { display: none; }
+body.busy .busy-label::after { content: " …"; }
+body.busy { cursor: progress; }
+#setup.connected .row:first-of-type { display: none; }
+footer { text-align: center; margin: 24px 0; }
+@media (max-width: 640px) {
+  .cols { grid-template-columns: 1fr; } .chamber { gap: 6px; }
+  .dealer::before { flex-basis: 80px; height: 96px; } .top:has(.hero) h1 { margin-top: -2.4rem; }
+}
