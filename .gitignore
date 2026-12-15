@@ -5,3 +5,8 @@ node_modules/
 !.dev.vars.example
 .env*
 !.env.example
+
+artifacts/
+cache/
+fhevmTemp/
+typechain-types/

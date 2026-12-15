@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "esModuleInterop": true,
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "strict": true,
+    "target": "es2022",
+    "lib": ["es2022"],
+    "skipLibCheck": true
+  },
+  "include": ["hardhat.config.ts", "test/**/*", "scripts/**/*"]
+}
