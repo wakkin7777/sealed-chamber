@@ -139,7 +139,7 @@ input[type="number"] { width: 100px; padding: 10px; font: 1.4rem var(--display);
 .busy-label:empty { display: none; }
 body.busy .busy-label::after { content: " …"; }
 body.busy { cursor: progress; }
-#setup.connected .row:first-of-type { display: none; }
+#setup.connected > .row:first-of-type { display: none; }
 footer { text-align: center; margin: 24px 0; }
 @media (max-width: 640px) {
   .cols { grid-template-columns: 1fr; } .chamber { gap: 6px; }
