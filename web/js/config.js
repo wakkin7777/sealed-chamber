@@ -1,6 +1,6 @@
 // Fill CONTRACT_ADDRESS after deploying (the deploy page shows it).
 export const CONFIG = {
-  CONTRACT_ADDRESS: "",
+  CONTRACT_ADDRESS: "0xC4DcFF931d56437bd9C8E900FA01E70e2da7B562",
   CHAIN_ID: 11155111,
   CHAIN_ID_HEX: "0xaa36a7",
   // Public Sepolia RPC used for reads, the session wallet and the relayer SDK.
