@@ -6,6 +6,8 @@ import { CONFIG } from "./config.js";
 import { GameClient, Phase, Actor, Outcome, SHELLS, RULES, privacyLedger } from "./core.js";
 import { createFhe } from "./fhe.js";
 import { connectMetaMask, sessionWallet, balanceOf, fundSession, withdrawSession } from "./wallet.js";
+import { sfx } from "./sfx.js";
+import { waiting, banner, bannersDone, nudge, clearNudge } from "./fx.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { mm: null, signer: null, client: null, view: null, busy: false, peek: null, chips: null };
@@ -18,7 +20,11 @@ function log(msg) {
 }
 
 function say(line) {
-  $("dealer-line").textContent = line;
+  const el = $("dealer-line");
+  el.textContent = line;
+  el.classList.remove("pop");
+  void el.offsetWidth;
+  el.classList.add("pop");
 }
 
 function setBusy(on, label = "") {
@@ -32,20 +38,28 @@ function errText(e) {
   return e?.shortMessage || e?.reason || e?.info?.error?.message || e?.message || String(e);
 }
 
-async function run(label, fn) {
+// stage: where the waiting panel starts (1 Sending to Sepolia, 2 Zama network decrypting, 3 Result)
+async function run(label, fn, stage = 1) {
   if (state.busy) return;
+  clearNudge();
+  sfx.heartStop();
   setBusy(true, label);
+  waiting.start(label, stage, { wallet: direct() });
   try {
     await fn();
   } catch (e) {
     console.error(e);
     log(`error: ${errText(e)}`);
-    say("Something jammed. Check the log and try again.");
+    await waiting.stop();
+    banner("Jammed", { sub: "Check the log and try again", tone: "err", sound: sfx.dry, onShow: () => say("Something jammed. Check the log and try again.") });
   } finally {
     setBusy(false);
     await refresh().catch(() => {});
+    waiting.stop();
   }
 }
+
+const direct = () => Boolean(state.signer) && state.signer === state.mm;
 
 // Local memory of what each fired slot turned out to be (the chain keeps it too, as events).
 function historyKey() {
@@ -143,6 +157,50 @@ async function refreshWallet() {
   $("session-balance").textContent = Number(await balanceOf(s.address)).toFixed(4);
 }
 
+// Paint the board from a view we already hold, the moment a result is known (refresh() follows).
+function land(v) {
+  state.view = v;
+  if (v.phase !== Phase.PlayerAim) state.peek = null;
+  pips($("player-hp"), v.playerHp, RULES.startHp);
+  pips($("house-hp"), v.houseHp, RULES.startHp);
+  $("turn").textContent = String(v.turn);
+  renderChamber(v);
+  renderActions(v);
+}
+
+// The button(s) the player should press next in this phase.
+function nextButtons(v) {
+  switch (v?.phase) {
+    case Phase.Bidding:
+      return ["btn-bid"];
+    case Phase.BidPending:
+    case Phase.ShotPending:
+      return ["btn-resolve"];
+    case Phase.PlayerAim:
+      return state.peek === null ? ["btn-peek"] : ["btn-shoot-house", "btn-shoot-self"];
+    case Phase.PlayerRespond:
+      return ["btn-dodge", "btn-take"];
+    default:
+      return ["btn-start"];
+  }
+}
+
+// What the House says when a result lands.
+const HOUSE = {
+  bidWon: ["Fine. The shell is yours to read.", "Your number beats mine. Look, if you dare.", "Take it. I'll be watching your hands."],
+  aimed: ["My bid. Hold still.", "Mine. Look at me, not the gun.", "I outbid you. Now we find out."],
+  houseSelf: ["My bid. Watch closely.", "I'll take this one myself.", "Nerve is cheap when you own the table."],
+  liveYou: ["That one had your name on it.", "Sealed, delivered.", "Breathe. You still have a heart left."],
+  liveHouse: ["…Lucky.", "You'll pay for that.", "A scratch. The table remembers."],
+  nerveYou: ["Nerve pays. Don't let it go to your head.", "Click. Brave or foolish, the chips spend the same."],
+  nerveHouse: ["Click. My nerve pays me.", "Empty. I knew it. Did you?"],
+  blankAtYou: ["Click. Consider it a gift.", "Empty. Lucky you."],
+  blankAtHouse: ["Click. Thanks for the chip.", "Empty. I'll take that chip."],
+  dodged: ["Three chips to never know.", "Ejected unseen. We'll never know.", "Cowardice costs the same as courage here."],
+  peeked: ["Encrypted. Even I can't see what you saw.", "Your face tells me nothing. Good.", "Only you know. Keep it that way."],
+};
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
 // ---------- setup ----------
 async function connect(mode) {
   if (!isAddress(CONFIG.CONTRACT_ADDRESS)) {
@@ -160,7 +218,11 @@ async function connect(mode) {
   log("loading Zama encryption (first time takes a few seconds)…");
   const fhe = await createFhe({ rpcUrl: CONFIG.RPC_URL, signer: state.signer, contractAddress: CONFIG.CONTRACT_ADDRESS });
   const contract = new Contract(CONFIG.CONTRACT_ADDRESS, ABI, state.signer);
-  state.client = new GameClient({ contract, contractAddress: CONFIG.CONTRACT_ADDRESS, player, fhe, log });
+  const clientLog = (m) => {
+    log(m);
+    waiting.fromLog(m);
+  };
+  state.client = new GameClient({ contract, contractAddress: CONFIG.CONTRACT_ADDRESS, player, fhe, log: clientLog });
   $("setup").classList.add("connected");
   $("table").hidden = false;
   await refresh();
@@ -172,6 +234,7 @@ async function connect(mode) {
   } else {
     say("Welcome back. The table kept your seat.");
   }
+  nudge(nextButtons(v));
 }
 
 // ---------- moves ----------
@@ -181,24 +244,74 @@ function afterShot(r) {
   const chamber = v.cursor === 0 && v.phase !== Phase.Over ? v.chamberNo - 1 : v.chamberNo;
   const outcome = r.dodged ? Outcome.Dodged : r.live ? Outcome.Live : Outcome.Blank;
   remember(chamber, slot, outcome);
-  const who = v.target === Actor.Player ? "you" : "the House";
-  if (r.dodged) say(`Dodged. The shell is ejected unseen and ${who === "you" ? "you pay" : "the House pays"} ${RULES.dodgeCost} chips.`);
-  else if (r.live) say(`LIVE. ${who === "you" ? "You lose" : "The House loses"} a heart.`);
-  else say(`Click. Blank. ${v.shooter === v.target ? "Nerve pays." : "The target collects a chip."}`);
-  if (v.cursor === 0 && v.phase !== Phase.Over) log("chamber empty: reloaded, both sides get +3 chips");
+  land(v);
+  const atYou = v.target === Actor.Player;
+  const over = v.phase === Phase.Over;
+  if (r.dodged) {
+    banner("Dodged", {
+      sub: `Ejected unseen · ${atYou ? "you pay" : "the House pays"} ${RULES.dodgeCost} chips`,
+      tone: "dodge",
+      sound: sfx.whoosh,
+      onShow: () => say(pick(HOUSE.dodged)),
+    });
+  } else if (r.live) {
+    const line = over && atYou ? "That one was always going to be yours." : pick(atYou ? HOUSE.liveYou : HOUSE.liveHouse);
+    banner("Live!", { sub: atYou ? "You lose a heart" : "The House loses a heart", tone: "live", sound: sfx.bang, shake: true, onShow: () => say(line) });
+  } else {
+    const self = v.shooter === v.target;
+    const sub = self
+      ? `Nerve pays · +${RULES.selfBlankBonus} chips ${v.shooter === Actor.Player ? "for you" : "for the House"}`
+      : `${atYou ? "You collect" : "The House collects"} +${RULES.nerveBonus} chip`;
+    const lines = self ? (v.shooter === Actor.Player ? HOUSE.nerveYou : HOUSE.nerveHouse) : atYou ? HOUSE.blankAtYou : HOUSE.blankAtHouse;
+    banner("Blank", { sub, tone: "blank", sound: sfx.dry, onShow: () => say(pick(lines)) });
+  }
+  if (over) {
+    const won = v.winner === Actor.Player;
+    banner(won ? "You win" : "The House wins", {
+      sub: won ? "The House folds" : "The House keeps the table",
+      tone: won ? "win" : "lose",
+      sound: won ? sfx.win : sfx.lose,
+      hold: 2800,
+      onShow: () => say(won ? "You walked away. The House folds." : "The House keeps the table."),
+    });
+  } else if (v.cursor === 0) {
+    log("chamber empty: reloaded, both sides get +3 chips");
+    banner("Reload", {
+      sub: `Six new sealed shells · +${RULES.reloadChips} chips each`,
+      tone: "blank",
+      sound: sfx.reload,
+      onShow: () => say("Fresh chamber. Same table."),
+    });
+  }
+  nudge(nextButtons(v));
 }
 
 function afterBid(r) {
-  if (r.playerWins) say("Your bid takes the shell. You may look at it before you aim.");
-  else if (r.houseAimsAtPlayer) say("The House outbid you. It is aiming at you.");
-  else say("The House outbid you. It turns the gun on itself.");
+  if (r.playerWins) {
+    banner("You won the bid", { sub: "Peek at the shell, then choose a target", tone: "win", sound: sfx.bidWon, onShow: () => say(pick(HOUSE.bidWon)) });
+  } else if (r.houseAimsAtPlayer) {
+    banner("The House wins the bid", { sub: "It is aiming at you", tone: "lose", sound: sfx.aimed, onShow: () => say(pick(HOUSE.aimed)) });
+  } else {
+    banner("The House wins the bid", { sub: "It turns the gun on itself", tone: "lose", sound: sfx.houseSelf, onShow: () => say(pick(HOUSE.houseSelf)) });
+  }
 }
 
 async function handleResolve(r) {
   if (r.kind === "bid") {
+    await waiting.stop();
     afterBid(r);
-    if (r.view.phase === Phase.ShotPending) await handleResolve(await state.client.resolve());
+    if (r.view.phase === Phase.ShotPending) {
+      waiting.start("The House pulls the trigger", 2, { wallet: direct() });
+      await handleResolve(await state.client.resolve());
+    } else {
+      land(r.view);
+      nudge(nextButtons(r.view));
+      if (r.view.phase === Phase.PlayerRespond) {
+        bannersDone().then(() => state.view?.phase === Phase.PlayerRespond && !state.busy && sfx.heartStart());
+      }
+    }
   } else if (r.kind === "shot") {
+    await waiting.stop();
     afterShot(r);
   }
 }
@@ -224,38 +337,88 @@ function bindActions() {
     run("Loading the chamber", async () => {
       localStorage.removeItem(historyKey());
       state.chips = RULES.startChips;
-      await state.client.start();
-      say("Six shells, sealed. Place your bid for the first one.");
+      const v = await state.client.start();
+      await waiting.stop();
+      land(v);
+      banner("Six shells sealed", {
+        sub: `${v.liveTotal} live · order encrypted`,
+        tone: "win",
+        sound: sfx.reload,
+        onShow: () => say("Six shells, sealed. Place your bid for the first one."),
+      });
+      nudge(nextButtons(v));
     });
   $("btn-bid").onclick = () =>
     run("Sealing your bid", async () => {
+      sfx.chip();
       const n = Math.max(0, Math.min(255, Math.floor(Number($("bid-amount").value) || 0)));
       log(`sealed bid of ${n} (only you know this number)`);
       await handleResolve(await state.client.bid(n));
     });
   $("btn-peek").onclick = () =>
-    run("Peeking", async () => {
-      state.peek = await state.client.peek();
-      say(state.peek ? "You see it: LIVE." : "You see it: blank.");
-      log(`private peek: ${state.peek ? "live" : "blank"} (decrypted with your key only)`);
-    });
+    run(
+      "Peeking",
+      async () => {
+        state.peek = await state.client.peek();
+        log(`private peek: ${state.peek ? "live" : "blank"} (decrypted with your key only)`);
+        await waiting.stop();
+        if (state.view) renderChamber(state.view);
+        const live = state.peek;
+        banner(live ? "You see: live" : "You see: blank", {
+          sub: "Only you can see this",
+          tone: live ? "live" : "blank",
+          sound: () => sfx.peek(live),
+          onShow: () => say(pick(HOUSE.peeked)),
+        });
+        nudge(nextButtons(state.view));
+      },
+      2,
+    );
   $("btn-shoot-house").onclick = () => run("Firing at the House", async () => handleResolve(await state.client.aim(true)));
   $("btn-shoot-self").onclick = () => run("Firing at yourself", async () => handleResolve(await state.client.aim(false)));
   $("btn-dodge").onclick = () => run("Dodging", async () => handleResolve(await state.client.respond(true)));
   $("btn-take").onclick = () => run("Taking the shot", async () => handleResolve(await state.client.respond(false)));
-  $("btn-resolve").onclick = () => run("Revealing", async () => handleResolve(await state.client.resolve()));
+  $("btn-resolve").onclick = () => run("Revealing", async () => handleResolve(await state.client.resolve()), 2);
   $("btn-audit").onclick = () =>
-    run("Decrypting spent chambers", async () => {
-      const rows = await state.client.audit();
-      $("audit").innerHTML = rows.length
-        ? rows
-            .map((r) => `<li>Chamber ${r.chamber}: ${r.shells.map((s) => (s ? "●" : "○")).join(" ")} (${r.liveCount} live)</li>`)
-            .join("")
-        : "<li>No spent chamber yet.</li>";
-    });
+    run(
+      "Decrypting spent chambers",
+      async () => {
+        const rows = await state.client.audit();
+        $("audit").innerHTML = rows.length
+          ? rows
+              .map((r) => `<li>Chamber ${r.chamber}: ${r.shells.map((s) => (s ? "●" : "○")).join(" ")} (${r.liveCount} live)</li>`)
+              .join("")
+          : "<li>No spent chamber yet.</li>";
+      },
+      2,
+    );
+}
+
+// Sound: a soft click on every button, and the mute toggle in the corner (remembered in this browser).
+function bindSound() {
+  const btn = $("btn-mute");
+  const paint = () => {
+    btn.setAttribute("aria-pressed", String(sfx.muted));
+    btn.title = sfx.muted ? "Sound is off: click to turn it on" : "Sound is on: click to mute";
+  };
+  btn.onclick = () => {
+    sfx.setMuted(!sfx.muted);
+    if (!sfx.muted) sfx.ui();
+    paint();
+  };
+  paint();
+  document.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest?.("button");
+      if (b && b !== btn) sfx.ui();
+    },
+    true,
+  );
 }
 
 bindActions();
+bindSound();
 $("contract-address").textContent = CONFIG.CONTRACT_ADDRESS || "(not deployed yet)";
 $("contract-link").href = `${CONFIG.EXPLORER}/address/${CONFIG.CONTRACT_ADDRESS}`;
 refreshWallet().catch(() => {});

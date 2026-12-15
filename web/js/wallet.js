@@ -3,7 +3,10 @@
 import { BrowserProvider, JsonRpcProvider, Wallet, parseEther, formatEther } from "./vendor/ethers.min.js";
 import { CONFIG } from "./config.js";
 
-export const readProvider = new JsonRpcProvider(CONFIG.RPC_URL, CONFIG.CHAIN_ID, { staticNetwork: true });
+// Poll for new blocks every second (ethers' default is 4 s), so confirmations are noticed sooner.
+const POLL_MS = 1000;
+
+export const readProvider = new JsonRpcProvider(CONFIG.RPC_URL, CONFIG.CHAIN_ID, { staticNetwork: true, pollingInterval: POLL_MS });
 
 export async function connectMetaMask() {
   if (!window.ethereum) throw new Error("No browser wallet found. Install MetaMask (or similar) and reload.");
@@ -13,6 +16,7 @@ export async function connectMetaMask() {
     await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CONFIG.CHAIN_ID_HEX }] });
   }
   const provider = new BrowserProvider(window.ethereum);
+  provider.pollingInterval = POLL_MS;
   return provider.getSigner();
 }
 

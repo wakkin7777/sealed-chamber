@@ -51,9 +51,22 @@
 
     <section class="board panel">
       <img class="art board-art" src="assets/table.jpg" alt="" onerror="this.remove()" />
+      <div class="cyl-wrap" aria-hidden="true"><div id="cylinder" class="cyl"></div></div>
       <div id="chamber" class="chamber"></div>
       <p id="chamber-info" class="small"></p>
       <p class="small">Turn <span id="turn">0</span> · Phase <span id="phase-name"></span> <span id="busy-label" class="busy-label"></span></p>
+      <div id="wait" class="wait" hidden>
+        <p id="wait-step" class="wait-step" role="status" aria-live="polite"></p>
+        <ol class="wait-steps">
+          <li data-step="1"><span class="bar"></span><b>1</b>Sending to Sepolia<span class="t"></span></li>
+          <li data-step="2"><span class="bar"></span><b>2</b>Zama network decrypting<span class="t"></span></li>
+          <li data-step="3"><span class="bar"></span><b>3</b>Result<span class="t"></span></li>
+        </ol>
+        <p class="wait-time"><span id="wait-time">0s</span><small>elapsed</small></p>
+        <p id="wait-hint" class="wait-hint"></p>
+        <p class="wait-house"><span id="wait-line"></span><small>The House</small></p>
+      </div>
+      <div id="banner" class="banner" hidden aria-live="assertive"><strong id="banner-word"></strong><span id="banner-sub"></span></div>
     </section>
 
     <section class="player panel">
@@ -132,6 +145,9 @@
   </section>
 
   <footer class="small">Built on Zama FHEVM (Sepolia). Bids, chips and shell order are encrypted end to end.</footer>
+  <button id="btn-mute" class="mute" type="button" aria-pressed="false" aria-label="Mute sound" title="Mute sound">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" /><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" /><path class="off" d="M16 9.5l5 5M21 9.5l-5 5" /></svg>
+  </button>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
