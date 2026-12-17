@@ -7,9 +7,9 @@ Zama Developer Program Mainnet Season 5: Confidential Gaming.
 
 Bid in secret for the right to pull the trigger. Six shells, sealed by FHE.
 
-- **Live demo:** _(link after hosting)_
-- **Contract (Sepolia):** _(address after deploy)_
-- **Video:** _(link after recording)_
+- **Live demo:** https://sealed-chamber.pages.dev
+- **Contract (Sepolia):** [0xC4DcFF931d56437bd9C8E900FA01E70e2da7B562](https://sepolia.etherscan.io/address/0xC4DcFF931d56437bd9C8E900FA01E70e2da7B562)
+- **Video:** https://x.com/wakkin_bitcoin/status/2132801707952447922
 
 ## The game in 30 seconds
 
